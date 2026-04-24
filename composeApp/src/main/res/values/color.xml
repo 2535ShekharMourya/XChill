@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+    <color name="colorPrimaryDark">#00B24B</color>
+    <color name="colorPrimaryDarkBottom">#DFDFDF</color>
+    <color name="dot_color">#80ff80</color>
+    <color name="default_nav_icon_color">#ccc</color>
+    <color name="selected_nav_icon_color">#006837</color>
+    <color name="transparent">#00000000</color>
+    <color name="white">#ffffcc</color>
+
+</resources>

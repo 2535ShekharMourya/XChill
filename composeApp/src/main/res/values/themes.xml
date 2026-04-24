@@ -5,5 +5,5 @@
         <!-- Customize if needed -->
     </style>
 
-    <style name="@android:style/Theme.Material.Light.NoActionBar" parent="android:Theme.Material.Light.NoActionBar" />
+<!--    <style name="android:style/Theme.Material.Light.NoActionBar" parent="android:Theme.Material.Light.NoActionBar" />-->
 </resources>

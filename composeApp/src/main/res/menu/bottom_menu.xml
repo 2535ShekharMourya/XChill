@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+<item
+    android:id="@+id/homeFragment"
+    android:title="Home"
+    android:icon="@drawable/baseline_home_24" />
+    <item
+        android:id="@+id/createFragment"
+        android:title="Create"
+        android:icon="@drawable/baseline_edit_24" />
+    <item
+        android:id="@+id/feedFragment"
+        android:title="NanoPlay"
+        android:icon="@drawable/baseline_feed_24" />
+
+<item
+    android:id="@+id/profileFragment"
+    android:title="Create"
+    android:icon="@drawable/baseline_edit_24" />
+</menu>
