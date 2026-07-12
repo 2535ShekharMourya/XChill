@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "255453541367",
+    "project_id": "xnanochill",
+    "storage_bucket": "xnanochill.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:255453541367:android:5983b5d85ade8c59ad74f2",
+        "android_client_info": {
+          "package_name": "com.azad.xchill"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB4_xUNeP4M9IDSvVT3Hk-EfaT6PL-yELQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
