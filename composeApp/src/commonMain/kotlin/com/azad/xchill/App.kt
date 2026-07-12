@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -50,7 +51,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector?
     data object Favorite : Screen("favorite", "Favorites", Icons.Default.Favorite)
     data object Profile : Screen("profile", "Profile", Icons.Default.Person)
     data object Settings : Screen("settings", "Settings", Icons.Default.Settings)
-    data object Feed : Screen("feed/{seriesId}", "Feed", null) {
+    data object Feed : Screen("feed/{seriesId}", "Feed", Icons.Default.PlayArrow) {
         fun createRoute(seriesId: String) = "feed/$seriesId"
     }
 }
@@ -82,10 +83,8 @@ fun MainLayout(
 ) {
     val items = listOf(
         Screen.Home,
-        Screen.Search,
-        Screen.Favorite,
-        Screen.Profile,
-        Screen.Settings
+        Screen.Feed,
+        Screen.Profile
     )
 
     Scaffold(
@@ -94,7 +93,12 @@ fun MainLayout(
             val currentRoute = navBackStackEntry?.destination?.route
             
             // Only show bottom bar on main screens, hide in video feed player!
-            val showBottomBar = items.any { it.route == currentRoute }
+            val showBottomBar = when {
+                currentRoute == Screen.Home.route -> true
+                currentRoute == Screen.Profile.route -> true
+                currentRoute?.startsWith("feed/") == true -> true
+                else -> false
+            }
 
             if (showBottomBar) {
                 NavigationBar {
@@ -102,9 +106,17 @@ fun MainLayout(
                         NavigationBarItem(
                             icon = { Icon(screen.icon!!, contentDescription = screen.title) },
                             label = { Text(screen.title) },
-                            selected = currentRoute == screen.route,
+                            selected = when (screen) {
+                                Screen.Feed -> currentRoute?.startsWith("feed/") == true
+                                else -> currentRoute == screen.route
+                            },
                             onClick = {
-                                navController.navigate(screen.route) {
+                                val routeToNavigate = if (screen == Screen.Feed) {
+                                    Screen.Feed.createRoute("series_001")
+                                } else {
+                                    screen.route
+                                }
+                                navController.navigate(routeToNavigate) {
                                     popUpTo(navController.graph.findStartDestination().id) {
                                         saveState = true
                                     }
@@ -130,6 +142,15 @@ fun MainLayout(
                     viewModel = homeViewModel,
                     onSeriesClick = { seriesId ->
                         navController.navigate(Screen.Feed.createRoute(seriesId))
+                    },
+                    onSearchClick = {
+                        navController.navigate(Screen.Search.route)
+                    },
+                    onFavoritesClick = {
+                        navController.navigate(Screen.Favorite.route)
+                    },
+                    onSettingsClick = {
+                        navController.navigate(Screen.Settings.route)
                     }
                 )
             }
