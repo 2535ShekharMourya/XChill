@@ -105,7 +105,7 @@ class SeriesRepositoryImpl @Inject constructor(
             
             // Try network
             try {
-                remoteDataSource.saveBookmark(userId, seriesId, true)
+                remoteDataSource.saveBookmark(userId, seriesId, true).getOrThrow()
                 bookmarkDao.markSynced(seriesId)
             } catch (e: Exception) {
                 // Keep unsynced
@@ -113,7 +113,7 @@ class SeriesRepositoryImpl @Inject constructor(
         } else {
             bookmarkDao.deleteBookmark(seriesId)
             try {
-                remoteDataSource.saveBookmark(userId, seriesId, false)
+                remoteDataSource.saveBookmark(userId, seriesId, false).getOrThrow()
             } catch (e: Exception) {
                 // Fail silently
             }
@@ -134,7 +134,7 @@ class SeriesRepositoryImpl @Inject constructor(
         val unsynced = bookmarkDao.getUnsyncedBookmarks()
         for (item in unsynced) {
             try {
-                remoteDataSource.saveBookmark(userId, item.seriesId, true)
+                remoteDataSource.saveBookmark(userId, item.seriesId, true).getOrThrow()
                 bookmarkDao.markSynced(item.seriesId)
             } catch (e: Exception) {
                 break // No connection or error

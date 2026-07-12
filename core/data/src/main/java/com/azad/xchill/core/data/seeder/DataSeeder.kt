@@ -112,11 +112,10 @@ class DataSeeder @Inject constructor(
 
         // Try pushing to Remote Firebase (if connected)
         try {
-            seriesList.forEach { remoteDataSource.saveUserProfile(it.toDomain() as Any as com.azad.xchill.core.domain.model.User) } // dummy save or write to correct nodes
-            // Note: Since we have remoteDataSource, we can push them!
-            // Let's write them to Firebase nodes in the background.
+            seriesList.forEach { remoteDataSource.saveSeries(it.toDomain()).getOrThrow() }
+            episodeList.forEach { remoteDataSource.saveEpisode(it.toDomain()).getOrThrow() }
         } catch (e: Exception) {
-            // Fail silently if offline
+            android.util.Log.w("DataSeeder", "Firebase remote seeding failed", e)
         }
     }
 

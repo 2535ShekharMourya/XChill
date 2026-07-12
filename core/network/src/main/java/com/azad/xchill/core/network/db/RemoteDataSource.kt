@@ -21,4 +21,6 @@ interface RemoteDataSource {
     suspend fun fetchLikes(userId: String): List<String>
     suspend fun addComment(comment: Comment): Result<Unit>
     suspend fun fetchComments(episodeId: String): List<Comment>
+    suspend fun saveSeries(series: Series): Result<Unit>
+    suspend fun saveEpisode(episode: Episode): Result<Unit>
 }

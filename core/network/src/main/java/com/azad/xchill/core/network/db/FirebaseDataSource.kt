@@ -182,4 +182,26 @@ class FirebaseDataSource @Inject constructor(
             emptyList()
         }
     }
+
+    override suspend fun saveSeries(series: Series): Result<Unit> {
+        return try {
+            database.getReference("series").child(series.seriesId).setValue(series).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun saveEpisode(episode: Episode): Result<Unit> {
+        return try {
+            database.getReference("episodesBySeries")
+                .child(episode.seriesId)
+                .child(episode.episodeId)
+                .setValue(episode)
+                .await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

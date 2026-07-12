@@ -41,7 +41,7 @@ class CommentRepositoryImpl @Inject constructor(
         )
 
         return try {
-            remoteDataSource.addComment(comment)
+            remoteDataSource.addComment(comment).getOrThrow()
             Result.success(comment)
         } catch (e: Exception) {
             // Queue offline sync
@@ -86,7 +86,7 @@ class CommentRepositoryImpl @Inject constructor(
                         comment = parts[2],
                         createdAt = item.timestamp
                     )
-                    remoteDataSource.addComment(comment)
+                    remoteDataSource.addComment(comment).getOrThrow()
                 }
                 pendingSyncDao.deletePendingSync(item.id)
             } catch (e: Exception) {

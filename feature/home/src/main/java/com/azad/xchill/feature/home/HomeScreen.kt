@@ -27,8 +27,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -120,6 +122,18 @@ fun CarouselBanner(
     onSeriesClick: (String) -> Unit
 ) {
     val pagerState = rememberPagerState(pageCount = { items.size })
+
+    LaunchedEffect(key1 = items) {
+        if (items.isNotEmpty()) {
+            while (true) {
+                delay(3000)
+                if (!pagerState.isScrollInProgress) {
+                    val nextPage = (pagerState.currentPage + 1) % items.size
+                    pagerState.animateScrollToPage(nextPage)
+                }
+            }
+        }
+    }
 
     Box(
         modifier = Modifier

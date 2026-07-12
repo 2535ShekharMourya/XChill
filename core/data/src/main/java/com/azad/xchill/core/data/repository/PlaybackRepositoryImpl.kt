@@ -77,7 +77,7 @@ class PlaybackRepositoryImpl @Inject constructor(
 
         // Save remote
         try {
-            remoteDataSource.saveWatchHistory(history)
+            remoteDataSource.saveWatchHistory(history).getOrThrow()
             watchHistoryDao.markSynced(episodeId)
         } catch (e: Exception) {
             // Keep offline
@@ -88,7 +88,7 @@ class PlaybackRepositoryImpl @Inject constructor(
         val userId = authSource.currentUserId ?: return Result.failure(Exception("Not logged in"))
         
         return try {
-            remoteDataSource.saveLike(userId, episodeId, liked)
+            remoteDataSource.saveLike(userId, episodeId, liked).getOrThrow()
             Result.success(Unit)
         } catch (e: Exception) {
             // Queue offline sync
@@ -110,7 +110,7 @@ class PlaybackRepositoryImpl @Inject constructor(
         val unsyncedProgress = watchHistoryDao.getUnsyncedWatchHistory()
         for (item in unsyncedProgress) {
             try {
-                remoteDataSource.saveWatchHistory(item.toDomain())
+                remoteDataSource.saveWatchHistory(item.toDomain()).getOrThrow()
                 watchHistoryDao.markSynced(item.episodeId)
             } catch (e: Exception) {
                 break
@@ -122,7 +122,7 @@ class PlaybackRepositoryImpl @Inject constructor(
         for (item in pendingLikes) {
             try {
                 val liked = item.payload.toBoolean()
-                remoteDataSource.saveLike(userId, item.referenceId, liked)
+                remoteDataSource.saveLike(userId, item.referenceId, liked).getOrThrow()
                 pendingSyncDao.deletePendingSync(item.id)
             } catch (e: Exception) {
                 break
