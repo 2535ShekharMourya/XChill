@@ -9,6 +9,11 @@ import com.azad.xchill.core.network.db.RemoteDataSource
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
+import com.azad.xchill.core.network.api.AuthApiService
+import com.azad.xchill.core.network.api.MockInterceptor
+import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -49,6 +54,41 @@ object NetworkProviderModule {
             "rewardCoins" to 20L
         ))
         return config
+    }
+
+//    @Provides
+//    @Singleton
+//    fun provideMockInterceptor(): MockInterceptor = MockInterceptor()
+
+    /*@Provides
+    @Singleton
+    fun provideOkHttpClient(mockInterceptor: MockInterceptor): OkHttpClient {
+        return OkHttpClient.Builder()
+            .addInterceptor(mockInterceptor)
+            .build()
+    }*/
+
+    @Provides
+    @Singleton
+    fun provideOkHttpClient(): OkHttpClient {
+        return OkHttpClient.Builder()
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideRetrofit(okHttpClient: OkHttpClient): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl("http://192.168.1.46:8081/")
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideAuthApiService(retrofit: Retrofit): AuthApiService {
+        return retrofit.create(AuthApiService::class.java)
     }
 }
 

@@ -1,14 +1,17 @@
 package com.azad.xchill.core.data.repository
 
+import android.util.Log
 import com.azad.xchill.core.data.storage.SecureStorage
 import com.azad.xchill.core.domain.model.User
 import com.azad.xchill.core.domain.repository.UserRepository
 import com.azad.xchill.core.network.auth.AuthSource
 import com.azad.xchill.core.network.db.RemoteDataSource
+import com.azad.xchill.core.network.api.AuthApiService
+import com.azad.xchill.core.network.model.LoginRequest
+import com.azad.xchill.core.network.model.SignUpRequest
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -16,171 +19,165 @@ import javax.inject.Singleton
 class UserRepositoryImpl @Inject constructor(
     private val authSource: AuthSource,
     private val remoteDataSource: RemoteDataSource,
-    private val secureStorage: SecureStorage
+    private val secureStorage: SecureStorage,
+    private val authApiService: AuthApiService
 ) : UserRepository {
 
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    override val currentUser: Flow<User?> = authSource.currentUserFlow.flatMapLatest { firebaseUser ->
-        if (firebaseUser == null) {
-            flowOf(null)
-        } else {
-            flow {
-                // Try fetching profile from remote source
-                val profile = remoteDataSource.fetchUserProfile(firebaseUser.uid)
-                if (profile != null) {
-                    emit(profile)
-                } else {
-                    // Create default profile if not exists
-                    val defaultUser = User(
-                        userId = firebaseUser.uid,
-                        name = firebaseUser.displayName ?: "User",
-                        email = firebaseUser.email ?: "",
-                        coins = 100, // starting gift coins
-                        subscription = "FREE",
-                        createdAt = System.currentTimeMillis(),
-                        lastLogin = System.currentTimeMillis()
-                    )
-                    remoteDataSource.saveUserProfile(defaultUser)
-                    emit(defaultUser)
-                }
-            }
-        }
+    private val _currentUser = MutableStateFlow<User?>(null)
+    override val currentUser: Flow<User?> = _currentUser.asStateFlow()
+
+    init {
+        _currentUser.value = secureStorage.getSavedUser()
     }
 
     override suspend fun loginWithEmail(email: String, password: String): Result<User> {
-        return authSource.loginWithEmail(email, password).mapCatching { firebaseUser ->
-            val user = remoteDataSource.fetchUserProfile(firebaseUser.uid) ?: User(
-                userId = firebaseUser.uid,
-                name = firebaseUser.displayName ?: "User",
-                email = firebaseUser.email ?: email,
-                createdAt = System.currentTimeMillis()
-            )
-            secureStorage.saveUserSession(user.userId, user.name, user.email)
-            authSource.getFirebaseToken().getOrNull()?.let { secureStorage.saveToken(it) }
-            user
-        }
-    }
-
-    override suspend fun signUpWithEmail(name: String, email: String, password: String): Result<User> {
-        return authSource.signUpWithEmail(name, email, password).mapCatching { firebaseUser ->
+        return try {
+            val response = authApiService.login(LoginRequest(email, password))
+            Log.d("UserRepo", "Login response: $response")
             val user = User(
-                userId = firebaseUser.uid,
-                name = name,
-                email = email,
+                userId = response.id.toString(),
+                name = response.name,
+                email = response.email,
+                photo = response.profileImage ?: "",
+                dob = response.dateOfBirth,
+                phoneNumber = response.phone,
                 coins = 100,
                 subscription = "FREE",
                 createdAt = System.currentTimeMillis(),
                 lastLogin = System.currentTimeMillis()
             )
-            remoteDataSource.saveUserProfile(user)
-            secureStorage.saveUserSession(user.userId, user.name, user.email)
-            authSource.getFirebaseToken().getOrNull()?.let { secureStorage.saveToken(it) }
-            user
+            secureStorage.saveUserSession(user)
+          //  secureStorage.saveToken(response.token)
+            _currentUser.value = user
+            Result.success(user)
+        } catch (e: Exception) {
+            Log.d("UserRepo", "Login error: $e")
+            e.stackTrace
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun signUpWithEmail(
+        id: String,
+        name: String,
+        dob: String,
+        email: String,
+        phoneNumber: String,
+        password: String,
+        profileImage: String?
+    ): Result<User> {
+        return try {
+            val response = authApiService.signUp(
+                SignUpRequest(
+                    name = name,
+                    phone = phoneNumber,
+                    profileImage = profileImage,
+                    dateOfBirth = dob,
+                    gender = "MALE",
+                    email = email,
+                    password = password
+                )
+            )
+            Log.d("UserRepo", "signUpWithEmail response: $response")
+            val user = User(
+                userId = response.data?.id.toString(),
+                name = response.data?.name ?: " ",
+                email = response.data?.email ?:" ",
+                photo = response.data?.profileImage ?: "",
+                dob = response.data?.dateOfBirth ?: "",
+                phoneNumber = response.data?.phone ?: " ",
+                coins = 100,
+                subscription = "FREE",
+                createdAt = System.currentTimeMillis(),
+                lastLogin = System.currentTimeMillis()
+            )
+            secureStorage.saveUserSession(user)
+          //  secureStorage.saveToken(response.token)
+            _currentUser.value = user
+            Result.success(user)
+        } catch (e: Exception) {
+            Log.d("UserRepo", "signUpWithEmail error: $e")
+            e.stackTrace
+            Result.failure(e)
         }
     }
 
     override suspend fun loginWithGoogle(idToken: String): Result<User> {
-        return authSource.loginWithGoogle(idToken).mapCatching { firebaseUser ->
-            val user = remoteDataSource.fetchUserProfile(firebaseUser.uid) ?: User(
-                userId = firebaseUser.uid,
-                name = firebaseUser.displayName ?: "User",
-                email = firebaseUser.email ?: "",
-                coins = 100,
-                subscription = "FREE",
-                createdAt = System.currentTimeMillis(),
-                lastLogin = System.currentTimeMillis()
-            )
-            remoteDataSource.saveUserProfile(user)
-            secureStorage.saveUserSession(user.userId, user.name, user.email)
-            authSource.getFirebaseToken().getOrNull()?.let { secureStorage.saveToken(it) }
-            user
-        }
+        // Implement mockup or delegate if needed, since main is retrofit email/pwd
+        return Result.failure(Exception("Google login not implemented under Retrofit authentication"))
     }
 
     override suspend fun loginAnonymously(): Result<User> {
-        return authSource.loginAnonymously().mapCatching { firebaseUser ->
+        return try {
             val user = User(
-                userId = firebaseUser.uid,
+                userId = "guest_${System.currentTimeMillis()}",
                 name = "Guest",
                 email = "",
+                photo = "",
+                dob = "",
+                phoneNumber = "",
                 coins = 20,
                 subscription = "FREE",
                 createdAt = System.currentTimeMillis(),
                 lastLogin = System.currentTimeMillis()
             )
-            remoteDataSource.saveUserProfile(user)
-            secureStorage.saveUserSession(user.userId, user.name, user.email)
-            user
+            secureStorage.saveUserSession(user)
+            _currentUser.value = user
+            Result.success(user)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 
     override suspend fun forgotPassword(email: String): Result<Unit> {
-        return authSource.forgotPassword(email)
+        return Result.success(Unit) // Handled as successful mock action
     }
 
     override suspend fun logout() {
-        authSource.logout()
         secureStorage.clearSession()
+        _currentUser.value = null
     }
 
     override suspend fun addCoins(amount: Int): Result<Unit> {
-        val uid = authSource.currentUserId ?: return Result.failure(Exception("Not logged in"))
-        return try {
-            val currentProfile = remoteDataSource.fetchUserProfile(uid)
-            if (currentProfile != null) {
-                val newBalance = currentProfile.coins + amount
-                remoteDataSource.updateUserCoins(uid, newBalance)
-            } else {
-                Result.failure(Exception("User profile not found"))
-            }
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+        val userVal = _currentUser.value ?: return Result.failure(Exception("Not logged in"))
+        val updatedUser = userVal.copy(coins = userVal.coins + amount)
+        secureStorage.saveUserSession(updatedUser)
+        _currentUser.value = updatedUser
+        return Result.success(Unit)
     }
 
     override suspend fun deductCoins(amount: Int): Result<Unit> {
-        val uid = authSource.currentUserId ?: return Result.failure(Exception("Not logged in"))
-        return try {
-            val currentProfile = remoteDataSource.fetchUserProfile(uid)
-            if (currentProfile != null) {
-                if (currentProfile.coins >= amount) {
-                    val newBalance = currentProfile.coins - amount
-                    remoteDataSource.updateUserCoins(uid, newBalance)
-                } else {
-                    Result.failure(Exception("Insufficient coins"))
-                }
-            } else {
-                Result.failure(Exception("User profile not found"))
-            }
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+        val userVal = _currentUser.value ?: return Result.failure(Exception("Not logged in"))
+        if (userVal.coins < amount) return Result.failure(Exception("Insufficient coins"))
+        val updatedUser = userVal.copy(coins = userVal.coins - amount)
+        secureStorage.saveUserSession(updatedUser)
+        _currentUser.value = updatedUser
+        return Result.success(Unit)
     }
 
     override suspend fun updateSubscription(status: String): Result<Unit> {
-        val uid = authSource.currentUserId ?: return Result.failure(Exception("Not logged in"))
-        return remoteDataSource.updateUserSubscription(uid, status)
+        val userVal = _currentUser.value ?: return Result.failure(Exception("Not logged in"))
+        val updatedUser = userVal.copy(subscription = status)
+        secureStorage.saveUserSession(updatedUser)
+        _currentUser.value = updatedUser
+        return Result.success(Unit)
     }
 
     override suspend fun performDailyLoginReward(): Result<Int> {
-        val uid = authSource.currentUserId ?: return Result.failure(Exception("Not logged in"))
-        return try {
-            val profile = remoteDataSource.fetchUserProfile(uid) ?: return Result.failure(Exception("Profile not found"))
-            val today = System.currentTimeMillis() / (1000 * 60 * 60 * 24)
-            val lastClaimDay = profile.lastLogin / (1000 * 60 * 60 * 24)
-            if (today > lastClaimDay) {
-                // Claim daily login reward (10 coins)
-                val reward = 10
-                val newCoins = profile.coins + reward
-                remoteDataSource.updateUserCoins(uid, newCoins)
-                // Update last login
-                remoteDataSource.saveUserProfile(profile.copy(lastLogin = System.currentTimeMillis(), coins = newCoins))
-                Result.success(reward)
-            } else {
-                Result.failure(Exception("Reward already claimed today"))
-            }
-        } catch (e: Exception) {
-            Result.failure(e)
+        val userVal = _currentUser.value ?: return Result.failure(Exception("Not logged in"))
+        val today = System.currentTimeMillis() / (1000 * 60 * 60 * 24)
+        val lastClaimDay = userVal.lastLogin / (1000 * 60 * 60 * 24)
+        return if (today > lastClaimDay) {
+            val reward = 10
+            val updatedUser = userVal.copy(
+                coins = userVal.coins + reward,
+                lastLogin = System.currentTimeMillis()
+            )
+            secureStorage.saveUserSession(updatedUser)
+            _currentUser.value = updatedUser
+            Result.success(reward)
+        } else {
+            Result.failure(Exception("Reward already claimed today"))
         }
     }
 }

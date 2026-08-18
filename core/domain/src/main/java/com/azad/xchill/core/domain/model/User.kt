@@ -5,6 +5,8 @@ data class User(
     val name: String = "",
     val photo: String = "",
     val email: String = "",
+    val dob: String = "",
+    val phoneNumber: String = "",
     val coins: Int = 0,
     val subscription: String = "FREE",
     val country: String = "",

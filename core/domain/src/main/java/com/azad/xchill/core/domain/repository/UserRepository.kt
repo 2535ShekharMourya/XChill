@@ -6,7 +6,15 @@ import kotlinx.coroutines.flow.Flow
 interface UserRepository {
     val currentUser: Flow<User?>
     suspend fun loginWithEmail(email: String, password: String): Result<User>
-    suspend fun signUpWithEmail(name: String, email: String, password: String): Result<User>
+    suspend fun signUpWithEmail(
+        id: String,
+        name: String,
+        dob: String,
+        email: String,
+        phoneNumber: String,
+        password: String,
+        profileImage: String?
+    ): Result<User>
     suspend fun loginWithGoogle(idToken: String): Result<User>
     suspend fun loginAnonymously(): Result<User>
     suspend fun forgotPassword(email: String): Result<Unit>

@@ -1,5 +1,6 @@
 package com.azad.xchill.feature.auth
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.azad.xchill.core.common.UiState
@@ -35,29 +36,41 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             userRepository.loginWithEmail(email, password)
                 .onSuccess { user ->
+                    Log.d("AuthViewModel", "Login, User: $user")
                     _uiState.value = UiState.Success(user)
                     _eventFlow.emit(AuthEvent.LoginSuccess)
                 }
                 .onFailure { error ->
+                    Log.d("AuthViewModel", "Login: User: $error")
                     _uiState.value = UiState.Error(error.message ?: "Authentication failed")
                     _eventFlow.emit(AuthEvent.ShowSnackbar(error.message ?: "Login failed"))
                 }
         }
     }
 
-    fun signUp(name: String, email: String, password: String) {
-        if (name.isBlank() || email.isBlank() || password.isBlank()) {
+    fun signUp(
+        id: String,
+        name: String,
+        dob: String,
+        email: String,
+        phoneNumber: String,
+        password: String,
+        profileImage: String?
+    ) {
+        if (id.isBlank() || name.isBlank() || dob.isBlank() || email.isBlank() || phoneNumber.isBlank() || password.isBlank()) {
             viewModelScope.launch { _eventFlow.emit(AuthEvent.ShowSnackbar("Please fill all fields")) }
             return
         }
         _uiState.value = UiState.Loading
         viewModelScope.launch {
-            userRepository.signUpWithEmail(name, email, password)
+            userRepository.signUpWithEmail(id, name, dob, email, phoneNumber, password, profileImage)
                 .onSuccess { user ->
+                    Log.d("AuthViewModel", "User: $user")
                     _uiState.value = UiState.Success(user)
                     _eventFlow.emit(AuthEvent.LoginSuccess)
                 }
                 .onFailure { error ->
+                    Log.d("AuthViewModel", "Error: $error")
                     _uiState.value = UiState.Error(error.message ?: "Signup failed")
                     _eventFlow.emit(AuthEvent.ShowSnackbar(error.message ?: "Signup failed"))
                 }
